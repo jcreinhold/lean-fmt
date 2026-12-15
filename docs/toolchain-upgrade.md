@@ -60,20 +60,22 @@ dispatch, resolves the newest published lean4 release (release candidates includ
    seconds and still answers when the build fails. This is the signal that predicts an output fork, because canonical
    layout derives from the machine `LeanFmt/NativeFormat.lean` vendors.
 2. **Whether it builds** — the rename half of the audit, and the cheap half.
-3. **Whether canonical bytes move**, as the count of files `format --check` would rewrite over this repository's own
-   format-clean tree.
+3. **Whether canonical bytes move**. The probe runs `format --check --statistics` on the repository.
+   It keeps the upstream source outside the checkout so the formatter sees the same files as a local run.
 
-The job goes red on a broken build or a nonzero file count, and stays green on region drift alone: some region drift
-lands in nearly every release, and a job that fails every time is one nobody reads. Read the drift diff in the run
-summary when deciding what item 2 of "What a bump can move" means for this release.
+A failed build, missing statistics, an empty scan, changed files, skipped validation, verbatim fallback
+or infrastructure failure blocks an automatic bump. Region drift alone leaves the probe green but requires review before
+the provenance header can move. Compare the diff in the job summary with `LeanFmt/NativeFormat.lean`.
 
-Nothing here adapts anything, and no branch is left behind: `lean-toolchain` is rewritten in the runner and never
-committed. The adaptation is this checklist, on an ordinary pull request.
+When the probe passes and the region matches, the bump job updates the pins and the provenance header,
+builds the matching Verso manual and runs the default suites before opening a pull request.
 
 ## Checklist
 
 1. Move `lean-toolchain`, then `lake build` and `lake exe lean-fmt-tests`. Compile errors here are the cheap half of the
-   audit.
+   audit. Compare the region in `tests/fixtures/boundary/native-format-region.txt` with the installed
+   compiler as in `Boundary.testVendoredProvenance`. For an identical body, update only the toolchain
+   header. Review any body changes against the vendored implementation before updating the fixture.
 2. `lake lint` — the formatter over its own sources. Drift in canonical bytes shows here first.
 3. Run the fixtures that should fail loudly on upstream layout drift, and read every failure as a claim about an
    upstream change before repairing anything:
