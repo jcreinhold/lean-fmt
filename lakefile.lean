@@ -152,6 +152,7 @@ lean_exe «suite-security-bench» where
   srcDir := "tests"
   root := `Suites.SecurityBench
   supportInterpreter := true
+  needs := #[`@/«lean-fmt-tests»]
 
 /- The ci suite: the docs/ci.md recipes executed against a scratch git consumer and a
 git-archive build. Exclusive lane, slow (two full dependency builds). -/
@@ -173,6 +174,7 @@ lean_exe «suite-performance» where
   srcDir := "tests"
   root := `Suites.Performance
   supportInterpreter := true
+  needs := #[`@/«lean-fmt-tests»]
 
 /- The stream suite: the stdin/stdout and range surface through real pipes. Workspace lane
 (removes the root cache), slow (a 6,000-definition broken-pipe fixture). -/
