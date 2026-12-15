@@ -8,6 +8,17 @@ notes are on the [releases page](https://github.com/jcreinhold/lean-fmt/releases
 Releases are named for the Lean toolchain they serve. Releases through 0.7.1 used semantic versions and a compatibility
 table; 0.7.1 is the last of those and serves Lean `v4.34.0-rc1`.
 
+## 4.37.0 — 2026-12-15
+
+### Upgrading
+
+Use `v4.37.0` with `leanprover/lean4:v4.37.0`. Rebuild projects that load the compiler plugin.
+The first formatter run repopulates the cache because the compiler version is part of each cache key.
+
+### Changed
+
+- The formatter and manual now use Lean and Verso 4.37. The reviewed `Std.Format` implementation is unchanged.
+
 ## 4.36.0-fmt.2 — 2026-11-23
 
 ### Upgrading
