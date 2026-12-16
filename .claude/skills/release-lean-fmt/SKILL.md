@@ -62,6 +62,19 @@ Start a new section for each release tag. Versions before 0.4.0 predate the file
 Commit with explicit pathspecs (`lakefile.lean`, `LeanFmt/Basic.lean`, `CHANGELOG.md`, and `README.md` if its example
 tag moved) — never a bare `git commit` in this shared worktree.
 
+### Rehearse before tagging
+
+On a pushed candidate branch containing this workflow, pass the proposed tag and keep `dry_run` enabled.
+The following example checks `v4.37.0` on `codex/lean-4.37.0`.
+
+```sh
+gh workflow run release.yml --ref codex/lean-4.37.0 -f tag=v4.37.0 -f dry_run=true
+```
+
+Check that the run's head SHA matches the candidate. Both checkouts use that SHA, even if the branch
+moves. The proposed tag need not exist. Require version verification and all three platform legs to pass
+and confirm that `publish` was skipped. A rehearsal creates no tag or release and grants no approval to publish.
+
 ### 5. Tag — invariants gate
 
 Re-verify on the commit you are tagging:
@@ -88,7 +101,10 @@ tarball, is now what every user takes.
 
 ## When a release fails mid-run
 
-Safe to re-drive: `gh release create` is guarded by `gh release view`. Fix the cause, then re-run the failed jobs or
-dispatch the workflow manually with the same tag name. If the tag itself was wrong (wrong commit, wrong toolchain),
+For an already approved, existing tag, fix the cause and re-run the failed jobs. To recover by
+manual dispatch, select the workflow revision that supports rehearsal, provide the same existing
+tag and explicitly set `dry_run=false`. This checks out the tag and **can publish** after all gates pass.
+
+`gh release view` guards against duplicate releases. If the tag itself was wrong (wrong commit, wrong toolchain),
 delete it (`git push origin :vX.Y.Z` plus the GitHub release) only with explicit human confirmation — a moved tag breaks
 every consumer who pinned it.

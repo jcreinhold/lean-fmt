@@ -14,7 +14,8 @@
 # Macs are not gated: Apple stopped selling them years ago, and the leg was the slowest of the
 # four by a wide margin.
 #
-# Triggered two ways: pushing a `v*` tag, or manual dispatch with an existing tag name.
+# Tag pushes publish. Manual runs rehearse the dispatched commit by default.
+# Only an explicit dry_run=false retries publication of an existing tag.
 
 name: Release
 
@@ -24,14 +25,23 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing tag to gate and publish (e.g. v4.36.0-fmt.1)
+        description: Proposed tag for rehearsal or existing tag for recovery
+        type: string
         required: true
+      dry_run:
+        description: Test the dispatched commit without publishing
+        type: boolean
+        default: true
 
 permissions:
-  contents: write
+  contents: read
 
 env:
-  TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+  # The event payload carries booleans as strings. Missing input also means rehearsal.
+  CHECKOUT_REF: >-
+    ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run != 'false'
+        && github.sha || format('refs/tags/{0}', inputs.tag || github.ref_name) }}
 
 jobs:
   # Fast, and first: a mismatch here invalidates every leg below, so spend a runner-second on it
@@ -43,7 +53,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: refs/tags/${{ env.TAG }}
+          ref: ${{ env.CHECKOUT_REF }}
 
       - name: tag names the toolchain and formatter version
         id: verify
@@ -98,8 +108,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: refs/tags/${{ env.TAG }}
-          # The ci suite clones this tagged commit into a consuming project.
+          ref: ${{ env.CHECKOUT_REF }}
+          # The ci suite clones this commit into a consuming project.
           fetch-depth: 0
       - uses: leanprover/lean-action@v1
         with:
@@ -160,6 +170,9 @@ jobs:
 
   publish:
     needs: [verify-tag, gate]
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.event.inputs.dry_run == 'false')
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
 
     steps:
